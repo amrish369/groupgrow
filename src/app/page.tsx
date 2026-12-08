@@ -1,41 +1,41 @@
 import Link from "next/link";
-import { Search, Users, Megaphone, ShieldCheck, ChartNoAxesCombined, ArrowRight } from "lucide-react";
+import { Search, Megaphone, ShieldCheck, ChartNoAxesCombined, ArrowRight } from "lucide-react";
 import { Header } from "@/components/header";
 import { CommunityCard } from "@/components/community-card";
-import { communities } from "@/lib/sample-data";
+import { SearchForm } from "@/components/search-form";
+import { CATEGORIES } from "@/lib/categories";
+import { searchCommunities } from "@/lib/communities";
+import { buildExploreHref } from "@/lib/search-params";
 
-const categories = ["Education","Technology","Entertainment","Movies","Gaming","Jobs & Careers","Business","Music","Community & Discussion","Science","Lifestyle","Sports"];
+export const revalidate = 300;
 
-export default function Home() {
+export default async function Home() {
+  const featured = await searchCommunities({ q: "" }, 3);
   return <>
     <Header />
     <main>
       <section className="hero-glow border-b border-white/5">
         <div className="container py-20 text-center md:py-28">
-          <p className="mb-5 text-sm font-semibold tracking-[.22em] text-violet-300 uppercase">India's community discovery platform</p>
+          <p className="mb-5 text-sm font-semibold tracking-[.22em] text-violet-300 uppercase">India&apos;s community discovery platform</p>
           <h1 className="mx-auto max-w-4xl text-5xl font-black leading-[1.05] tracking-tight md:text-7xl">Discover. Promote.<br/><span className="gradient-text">Grow together.</span></h1>
           <p className="mx-auto mt-7 max-w-2xl text-lg leading-8 text-zinc-400">Find communities that match your interests on Telegram and WhatsApp — or help people discover yours.</p>
           <div className="mx-auto mt-9 flex max-w-xl flex-col justify-center gap-3 sm:flex-row">
             <Link href="/explore" className="btn-primary">Explore communities <ArrowRight size={17}/></Link>
             <Link href="/submit" className="btn-secondary">Promote your group</Link>
           </div>
-          <div className="glass mx-auto mt-12 flex max-w-2xl items-center gap-3 rounded-2xl p-3 text-left">
-            <Search className="ml-2 text-zinc-400" size={21}/>
-            <input className="min-w-0 flex-1 bg-transparent px-2 py-3 text-sm outline-none" placeholder="Search communities, topics or interests..." aria-label="Search communities"/>
-            <Link href="/explore" className="btn-primary !px-5 !py-3 text-sm">Search</Link>
-          </div>
+          <div className="mx-auto mt-12 max-w-2xl"><SearchForm/></div>
           <p className="mt-4 text-xs text-zinc-600">Free listings · Telegram + WhatsApp · India first</p>
         </div>
       </section>
 
       <section className="container py-16">
         <div className="mb-8 flex items-end justify-between gap-4"><div><p className="text-sm text-violet-300">Find your people</p><h2 className="mt-2 text-3xl font-bold">Explore communities</h2></div><Link href="/explore" className="text-sm text-zinc-300">View all →</Link></div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{communities.slice(0,3).map(item=><CommunityCard key={item.id} item={item}/>)}</div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{featured.items.map(item=><CommunityCard key={item.id} item={item}/>)}</div>
       </section>
 
       <section id="categories" className="container py-12">
         <div className="mb-7"><p className="text-sm text-violet-300">Browse by interest</p><h2 className="mt-2 text-3xl font-bold">Discover your category</h2></div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{categories.map((name,i)=><Link href="/explore" key={name} className="card flex items-center justify-between p-4 text-sm font-semibold"><span>{name}</span><span className="text-zinc-500">↗</span></Link>)}</div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{CATEGORIES.map(c=><Link href={buildExploreHref({ category: c.slug })} key={c.slug} className="card flex items-center justify-between p-4 text-sm font-semibold"><span>{c.name}</span><span className="text-zinc-500">↗</span></Link>)}</div>
       </section>
 
       <section className="container py-16">

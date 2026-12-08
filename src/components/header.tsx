@@ -4,7 +4,7 @@ export function Header() {
     <div className="container flex h-[76px] items-center justify-between">
       <Link href="/" className="text-2xl font-black tracking-tight">Group<span className="gradient-text">Grow</span></Link>
       <nav className="hidden items-center gap-8 text-sm text-zinc-300 md:flex">
-        <Link href="/explore">Explore</Link><a href="#categories">Categories</a><Link href="/submit">Promote a group</Link>
+        <Link href="/explore">Explore</Link><Link href="/#categories">Categories</Link><Link href="/submit">Promote a group</Link>
       </nav>
       <Link className="btn-secondary text-sm" href="/submit">＋ Submit listing</Link>
     </div>
