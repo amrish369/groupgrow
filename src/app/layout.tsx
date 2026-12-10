@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { GrowthTracker } from "@/components/growth-tracker";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "GroupGrow — Discover. Promote. Grow.",
+    default: "Telegram Groups & WhatsApp Communities in India | GroupGrow",
     template: "%s | GroupGrow",
   },
   description:
-    "Discover Telegram and WhatsApp communities across India. Explore communities and submit your own for free.",
+    "Find Telegram groups and WhatsApp communities in India by category and language. Discover communities or submit your own free listing.",
   applicationName: "GroupGrow",
   keywords: [
     "Telegram groups India",
@@ -26,16 +27,18 @@ export const metadata: Metadata = {
     type: "website",
     url: "/",
     siteName: "GroupGrow",
-    title: "GroupGrow — Discover. Promote. Grow.",
+    title: "Telegram Groups & WhatsApp Communities in India | GroupGrow",
     description:
-      "Discover Telegram and WhatsApp communities across India. Explore communities and submit your own for free.",
+      "Browse Indian Telegram groups and WhatsApp communities by category and language, or submit your own community free.",
     locale: "en_IN",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "GroupGrow community directory" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "GroupGrow — Discover. Promote. Grow.",
+    title: "Telegram Groups & WhatsApp Communities in India | GroupGrow",
     description:
-      "Discover Telegram and WhatsApp communities across India. Explore communities and submit your own for free.",
+      "Find Indian Telegram groups and WhatsApp communities by category and language. Submit your community for free.",
+    images: ["/opengraph-image"],
   },
   robots: {
     index: true,
@@ -47,7 +50,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#050505] text-[#f7f7f8] antialiased">{children}</body>
+      <body className="min-h-screen bg-[#050505] text-[#f7f7f8] antialiased">
+        <GrowthTracker />
+        {children}
+      </body>
     </html>
   );
 }

@@ -33,6 +33,11 @@ India-first Telegram and WhatsApp community discovery platform.
 ## Implemented
 
 - Responsive landing, live Explore and community detail pages.
+- Homepage conversion messaging highlights free submission, and the newest approved listings appear first.
+- Data-backed category landing pages provide category-specific titles/descriptions, platform links, breadcrumbs, and search indexing only when approved listings exist.
+- Listing pages include a generated social preview and native share with clipboard fallback; share links carry a referral identifier.
+- First-party growth events record page views, organic/referral sources, listing visits, join/share clicks, and submission starts/completions. Random browser IDs expire after 30 days and are hashed before storage; IP addresses are not stored.
+- A “most-clicked join links” section appears only when real, recent click data exists. Clicks are not represented as completed joins or member counts.
 - Homepage, search, category filters, and pagination use approved, active Supabase listings.
 - Database failures are shown as errors; sample listings are not used as fallback.
 - Detail pages only link to HTTPS invite URLs on the corresponding platform.
@@ -41,7 +46,7 @@ India-first Telegram and WhatsApp community discovery platform.
 - Submission API validates input, limits request size, applies Cloudflare IP rate limiting, rejects duplicate invite links, and creates pending/unverified listings only.
 - Explore supports platform, group/channel, category, language, verification, recent, and alphabetical filters.
 - Approved listing pages distinguish verified status from approval and accept rate-limited broken-link reports.
-- Dynamic sitemap lists approved live communities; metadata and robots routes are configured.
+- Dynamic sitemap lists approved live communities and populated categories; Open Graph/Twitter previews use a generated branded image.
 - GitHub Actions runs clean install, typecheck, lint, tests, production build, and a Cloudflare dry-run.
 
 ## Remaining product work
@@ -49,10 +54,12 @@ India-first Telegram and WhatsApp community discovery platform.
 - Owner authentication and dashboard; the app currently has no account system.
 - Moderator UI and approval/rejection workflow. Moderation must currently happen through an authorized Supabase admin workflow.
 - Metadata may be unavailable for private or platform-restricted links; submitters can enter details manually. Public member counts are not displayed unless a reliable source is added.
-- Logo upload/storage, tag search, debounce search, related-community sections, and curated category SEO pages have not been implemented.
-- Privacy-safe analytics ingestion.
+- Logo upload/storage, tag search, debounced search, and related-community sections have not been implemented.
+- Apply `supabase/migrations/0002_growth_events.sql` before enabling growth-event collection or real-activity trending; the migration is committed but is not applied automatically.
+- Apply Supabase migrations through the authorized project workflow before deploying this commit; no production database changes are performed by the app build.
 - Configure the Supabase environment values and server-only service-role secret before accepting submissions.
 - Configure the `SUBMISSION_LIMITER` Worker binding in the target Cloudflare environment.
+- Configure the `GROWTH_LIMITER` Worker binding when deploying the analytics endpoint.
 
 ## Checks and scripts
 

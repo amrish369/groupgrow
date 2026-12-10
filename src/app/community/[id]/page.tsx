@@ -5,6 +5,8 @@ import { ArrowLeft, Globe, Languages, Tag } from "lucide-react";
 import { cache } from "react";
 import { Header } from "@/components/header";
 import { ReportLinkForm } from "./report-link-form";
+import { ShareCommunityButton } from "@/components/share-community-button";
+import { JoinCommunityLink } from "@/components/join-community-link";
 import { createClient } from "@/lib/supabase/server";
 import {
   getSafeInviteUrl,
@@ -72,7 +74,9 @@ export async function generateMetadata({
       description,
       url: `/community/${community.id}`,
       type: "website",
+      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${community.name} on GroupGrow` }],
     },
+    twitter: { card: "summary_large_image", images: ["/opengraph-image"] },
   };
 }
 
@@ -143,14 +147,11 @@ export default async function CommunityPage({
               Continue to the original platform to join. Only links from approved, active listings are shown here.
             </p>
             {community.inviteUrl ? (
-              <a
+              <JoinCommunityLink
                 href={community.inviteUrl}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="btn-primary mt-6 w-full"
-              >
-                Continue to {community.platform}
-              </a>
+                communityId={community.id}
+                platform={community.platform}
+              />
             ) : (
               <p role="status" className="mt-6 rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-sm text-amber-100">
                 A verified join link is not available for this listing.
@@ -159,6 +160,11 @@ export default async function CommunityPage({
             <p className="mt-4 text-xs leading-6 text-zinc-500">
               Listing status: approved for public discovery.
             </p>
+            <ShareCommunityButton
+              communityId={community.id}
+              name={community.name}
+              platform={community.platform}
+            />
             <ReportLinkForm communityId={community.id} />
           </aside>
         </div>

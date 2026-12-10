@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { PublicCategory } from "@/lib/community-data";
 import { detectInvitePlatform } from "@/lib/community-metadata";
+import { trackGrowthEvent } from "@/components/growth-tracker";
 
 export function SubmissionForm({ categories }: { categories: PublicCategory[] }) {
   const [pending, setPending] = useState(false);
@@ -14,6 +15,7 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
   const [metadataStatus, setMetadataStatus] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [submissionStarted, setSubmissionStarted] = useState(false);
 
   function updateInviteUrl(value: string) {
     setInviteUrl(value);
@@ -89,6 +91,7 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
         // Use the generic error below when a proxy returns a non-JSON response.
       }
       if (!response.ok) throw new Error(result.error ?? "Your submission could not be saved.");
+      trackGrowthEvent("submission_complete");
       setMessage({ text: result.message ?? "Your submission was received for review.", error: false });
       form.reset();
       setInviteUrl("");
@@ -97,6 +100,7 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
       setDescription("");
       setDuplicate(false);
       setMetadataStatus("");
+      setSubmissionStarted(false);
     } catch (error) {
       setMessage({
         text: error instanceof Error ? error.message : "Your submission could not be saved. Please try again.",
@@ -108,7 +112,16 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
   }
 
   return (
-    <form className="mt-6 space-y-5" onSubmit={submit}>
+    <form
+      className="mt-6 space-y-5"
+      onFocusCapture={() => {
+        if (!submissionStarted) {
+          setSubmissionStarted(true);
+          trackGrowthEvent("submission_start");
+        }
+      }}
+      onSubmit={submit}
+    >
       <label className="block text-sm font-semibold text-zinc-100">
         Invite link
         <span className="mt-1 block text-xs font-normal text-zinc-500">Paste a public or invite link to detect the platform and check for an available preview.</span>

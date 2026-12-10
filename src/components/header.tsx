@@ -3,7 +3,7 @@ import Link from "next/link";
 const navItems = [
   { href: "/explore", label: "Explore" },
   { href: "/#categories", label: "Categories" },
-  { href: "/submit", label: "Promote a group" },
+  { href: "/submit", label: "List your community free" },
 ];
 
 export function Header() {
@@ -21,7 +21,7 @@ export function Header() {
           ))}
         </nav>
         <Link className="btn-secondary text-sm" href="/submit">
-          + Submit listing
+          + List free
         </Link>
       </div>
       <nav className="container flex gap-4 overflow-x-auto pb-3 text-sm text-zinc-300 md:hidden" aria-label="Primary mobile">

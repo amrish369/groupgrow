@@ -40,26 +40,26 @@ export default async function Submit() {
       <Header />
       <main className="container max-w-3xl py-14">
         <p className="text-sm text-violet-300">Free community listing</p>
-        <h1 className="mt-2 text-4xl font-black tracking-tight">Promote your group</h1>
+        <h1 className="mt-2 text-4xl font-black tracking-tight">Submit Your Community for Free</h1>
         <p className="mt-3 max-w-2xl leading-7 text-zinc-400">
-          Submit a community for review. Listings stay hidden until approved by a moderator.
+          Help people across India discover your Telegram or WhatsApp community through search, categories, and a shareable listing page. No listing fee. New listings stay hidden until approved.
         </p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           <div className="card p-5">
             <Shield size={20} className="text-violet-200" />
             <h2 className="mt-3 font-semibold">Reviewed for trust</h2>
-            <p className="mt-1 text-sm leading-6 text-zinc-400">New listings remain private until approved.</p>
+            <p className="mt-1 text-sm leading-6 text-zinc-400">People can discover approved listings by category and platform.</p>
           </div>
           <div className="card p-5">
             <Clock size={20} className="text-violet-200" />
             <h2 className="mt-3 font-semibold">Quick submission</h2>
-            <p className="mt-1 text-sm leading-6 text-zinc-400">Share the listing details and a valid invite link.</p>
+            <p className="mt-1 text-sm leading-6 text-zinc-400">Paste an invite link, review available details, and submit.</p>
           </div>
           <div className="card p-5">
             <BadgeCheck size={20} className="text-violet-200" />
             <h2 className="mt-3 font-semibold">Free to list</h2>
-            <p className="mt-1 text-sm leading-6 text-zinc-400">No payment is required to submit a listing.</p>
+            <p className="mt-1 text-sm leading-6 text-zinc-400">Share your approved GroupGrow page to invite more discovery.</p>
           </div>
         </div>
 

@@ -10,8 +10,14 @@ import {
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { CommunityCard } from "@/components/community-card";
-import { getHomepageCommunities, type PublicCategory } from "@/lib/community-data";
+import {
+  getHomepageCommunities,
+  getTrendingCommunities,
+  type PublicCategory,
+  type TrendingCommunity,
+} from "@/lib/community-data";
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +34,8 @@ const features = [
   },
   {
     icon: ChartNoAxesCombined,
-    title: "Analytics",
-    description: "Built for future owner insights like profile views and join clicks.",
+    title: "Growth measurement",
+    description: "Aggregate visits, shares, and join-link clicks help us improve community discovery.",
   },
   {
     icon: ShieldCheck,
@@ -41,14 +47,24 @@ const features = [
 export default async function Home() {
   let listings: Awaited<ReturnType<typeof getHomepageCommunities>> = { data: [], error: false };
   let categories: PublicCategory[] = [];
+  let trending: TrendingCommunity[] = [];
   let dataUnavailable = false;
   try {
     const supabase = await createClient();
-    const [homepageResult, categoriesResult] = await Promise.all([
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const adminClient = serviceKey && supabaseUrl
+      ? createAdminClient(supabaseUrl, serviceKey, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        })
+      : null;
+    const [homepageResult, categoriesResult, trendingResult] = await Promise.all([
       getHomepageCommunities(supabase),
       supabase.from("categories").select("name, slug").eq("is_active", true).order("sort_order"),
+      adminClient ? getTrendingCommunities(adminClient) : Promise.resolve([]),
     ]);
     listings = homepageResult;
+    trending = trendingResult;
     if (categoriesResult.error) {
       console.error("Failed to load homepage categories:", categoriesResult.error.message);
       dataUnavailable = true;
@@ -68,7 +84,7 @@ export default async function Home() {
     name: "GroupGrow",
     url: appUrl,
     description:
-      "Discover Telegram and WhatsApp communities across India. Explore communities and submit your own for free.",
+      "Find Telegram groups and WhatsApp communities in India by interest, language, and category. Free community discovery and listings.",
     potentialAction: {
       "@type": "SearchAction",
       target: `${appUrl}/explore?q={search_term_string}`,
@@ -97,14 +113,14 @@ export default async function Home() {
               <span className="gradient-text">Grow together.</span>
             </h1>
             <p className="mx-auto mt-7 max-w-2xl text-lg leading-8 text-zinc-400">
-              Find communities that match your interests on Telegram and WhatsApp — or help people discover yours.
+              Find Telegram groups and WhatsApp communities across India. Browse by category and language — or list your community free.
             </p>
             <div className="mx-auto mt-9 flex max-w-xl flex-col justify-center gap-3 sm:flex-row">
               <Link href="/explore" className="btn-primary">
                 Explore communities <ArrowRight size={17} />
               </Link>
               <Link href="/submit" className="btn-secondary">
-                Promote your group
+                Submit Your Community for Free
               </Link>
             </div>
 
@@ -135,8 +151,8 @@ export default async function Home() {
         <section className="container py-16">
           <div className="mb-8 flex items-end justify-between gap-4">
             <div>
-              <p className="text-sm text-violet-300">Find your people</p>
-              <h2 className="mt-2 text-3xl font-bold">Explore communities</h2>
+              <p className="text-sm text-violet-300">Fresh from the directory</p>
+              <h2 className="mt-2 text-3xl font-bold">Recently added communities</h2>
             </div>
             <Link href="/explore" className="text-sm text-zinc-300 transition hover:text-white">
               View all →
@@ -153,6 +169,24 @@ export default async function Home() {
           )}
         </section>
 
+        {trending.length > 0 && (
+          <section className="container pb-12" aria-labelledby="trending-heading">
+            <div className="mb-8">
+              <p className="text-sm text-violet-300">Based on actual join-link activity</p>
+              <h2 id="trending-heading" className="mt-2 text-3xl font-bold">Most-clicked join links this week</h2>
+              <p className="mt-2 text-sm text-zinc-500">Ranked by recorded join-link clicks in the last seven days. Clicks do not confirm completed joins.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {trending.map(({ item, joinClicks }) => (
+                <div key={item.id}>
+                  <CommunityCard item={item} />
+                  <p className="px-2 pt-2 text-xs text-zinc-500">{joinClicks} recorded join {joinClicks === 1 ? "click" : "clicks"} this week</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         <section id="categories" className="container py-12">
           <div className="mb-7">
             <p className="text-sm text-violet-300">Browse by interest</p>
@@ -161,7 +195,7 @@ export default async function Home() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {categories.map(({ name, slug }) => (
               <Link
-                href={`/explore?category=${encodeURIComponent(slug)}`}
+                href={`/category/${encodeURIComponent(slug)}`}
                 key={name}
                 className="card flex items-center justify-between p-4 text-sm font-semibold text-zinc-100"
               >
@@ -197,13 +231,13 @@ export default async function Home() {
           <div className="card flex flex-col items-start justify-between gap-6 p-8 md:flex-row md:items-center md:p-12">
             <div>
               <p className="text-sm text-violet-300">Your community belongs here</p>
-              <h2 className="mt-2 text-3xl font-bold">Ready to grow your group?</h2>
+              <h2 className="mt-2 text-3xl font-bold">Get your community discovered for free</h2>
               <p className="mt-2 max-w-xl text-zinc-400">
-                Submit your listing for free. We&apos;re building a trusted India-first directory for Telegram and WhatsApp communities.
+                Reach people looking for Telegram and WhatsApp communities in your category. Create a free listing, share your GroupGrow page, and help new members find you.
               </p>
             </div>
             <Link href="/submit" className="btn-primary">
-              Submit your community <ArrowRight size={17} />
+              Submit Your Community for Free <ArrowRight size={17} />
             </Link>
           </div>
         </section>

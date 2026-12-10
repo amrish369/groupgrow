@@ -20,6 +20,11 @@ export type PublicCategory = {
   slug: string;
 };
 
+export type TrendingCommunity = {
+  item: CommunityCardData;
+  joinClicks: number;
+};
+
 export type CommunityCardData = {
   id: string;
   name: string;
@@ -116,4 +121,35 @@ export async function getHomepageCommunities(
     return { data: [], error: true };
   }
   return { data: ((data ?? []) as unknown as CommunityListing[]).map(toCommunityCard), error: false };
+}
+
+export async function getTrendingCommunities(
+  supabase: SupabaseClient,
+): Promise<TrendingCommunity[]> {
+  const { data: ranked, error: rankError } = await supabase.rpc("get_trending_communities", {
+    p_since: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+    p_limit: 6,
+  });
+  if (rankError || !ranked?.length) {
+    if (rankError) console.error("Failed to load recent join activity:", rankError.message);
+    return [];
+  }
+  const ranks = ranked as { community_id: string; join_clicks: number }[];
+  const { data, error } = await supabase
+    .from("communities")
+    .select("id, name, platform, community_type, verification_status, description, language, category:categories!communities_category_id_fkey(name,slug)")
+    .in("id", ranks.map(({ community_id }) => community_id))
+    .eq("moderation_status", "approved")
+    .eq("is_active", true);
+  if (error) {
+    console.error("Failed to load communities with recent joins:", error.message);
+    return [];
+  }
+  const items = new Map(
+    ((data ?? []) as unknown as CommunityListing[]).map((row) => [row.id, toCommunityCard(row)]),
+  );
+  return ranks.flatMap(({ community_id, join_clicks }) => {
+    const item = items.get(community_id);
+    return item ? [{ item, joinClicks: Number(join_clicks) }] : [];
+  });
 }
