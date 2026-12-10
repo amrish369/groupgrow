@@ -10,22 +10,10 @@ import {
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { CommunityCard } from "@/components/community-card";
-import { communities } from "@/lib/sample-data";
+import { getHomepageCommunities, type PublicCategory } from "@/lib/community-data";
+import { createClient } from "@/lib/supabase/server";
 
-const categories = [
-  "Education",
-  "Technology",
-  "Entertainment",
-  "Movies",
-  "Gaming",
-  "Jobs & Careers",
-  "Business",
-  "Music",
-  "Community & Discussion",
-  "Science",
-  "Lifestyle",
-  "Sports",
-];
+export const dynamic = "force-dynamic";
 
 const features = [
   {
@@ -50,17 +38,40 @@ const features = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  let listings: Awaited<ReturnType<typeof getHomepageCommunities>> = { data: [], error: false };
+  let categories: PublicCategory[] = [];
+  let dataUnavailable = false;
+  try {
+    const supabase = await createClient();
+    const [homepageResult, categoriesResult] = await Promise.all([
+      getHomepageCommunities(supabase),
+      supabase.from("categories").select("name, slug").eq("is_active", true).order("sort_order"),
+    ]);
+    listings = homepageResult;
+    if (categoriesResult.error) {
+      console.error("Failed to load homepage categories:", categoriesResult.error.message);
+      dataUnavailable = true;
+    } else {
+      categories = (categoriesResult.data ?? []) as PublicCategory[];
+    }
+    dataUnavailable ||= homepageResult.error;
+  } catch (error) {
+    console.error("Failed to connect to homepage data:", error);
+    dataUnavailable = true;
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "GroupGrow",
-    url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+    url: appUrl,
     description:
       "Discover Telegram and WhatsApp communities across India. Explore communities and submit your own for free.",
     potentialAction: {
       "@type": "SearchAction",
-      target: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/explore?q={search_term_string}`,
+      target: `${appUrl}/explore?q={search_term_string}`,
       "query-input": "required name=search_term_string",
     },
   };
@@ -71,7 +82,7 @@ export default function Home() {
       <main>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
 
         <section className="hero-glow border-b border-white/5">
@@ -106,7 +117,7 @@ export default function Home() {
                 id="home-search"
                 name="q"
                 className="min-w-0 flex-1 bg-transparent px-2 py-3 text-sm text-white outline-none placeholder:text-zinc-500"
-                placeholder="Search communities, topics or interests..."
+                placeholder="Search communities, descriptions or languages..."
               />
               <button type="submit" className="btn-primary !px-5 !py-3 text-sm">
                 Search
@@ -131,11 +142,15 @@ export default function Home() {
               View all →
             </Link>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {communities.slice(0, 3).map((item) => (
-              <CommunityCard key={item.id} item={item} />
-            ))}
-          </div>
+          {dataUnavailable ? (
+            <p role="status" className="card p-6 text-sm text-zinc-400">Live community data is temporarily unavailable.</p>
+          ) : listings.data.length ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {listings.data.map((item) => <CommunityCard key={item.id} item={item} />)}
+            </div>
+          ) : (
+            <p className="card p-6 text-sm text-zinc-400">No approved communities are listed yet.</p>
+          )}
         </section>
 
         <section id="categories" className="container py-12">
@@ -144,9 +159,9 @@ export default function Home() {
             <h2 className="mt-2 text-3xl font-bold">Discover your category</h2>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {categories.map((name) => (
+            {categories.map(({ name, slug }) => (
               <Link
-                href={`/explore?category=${encodeURIComponent(name)}`}
+                href={`/explore?category=${encodeURIComponent(slug)}`}
                 key={name}
                 className="card flex items-center justify-between p-4 text-sm font-semibold text-zinc-100"
               >

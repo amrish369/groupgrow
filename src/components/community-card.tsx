@@ -1,7 +1,7 @@
 import Link from "next/link";
-import type { Community } from "@/lib/sample-data";
+import type { CommunityCardData } from "@/lib/community-data";
 
-export function CommunityCard({ item }: { item: Community }) {
+export function CommunityCard({ item }: { item: CommunityCardData }) {
   return (
     <article className="card flex h-full flex-col p-5">
       <div className="flex items-start justify-between gap-3">

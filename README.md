@@ -2,57 +2,69 @@
 
 India-first Telegram and WhatsApp community discovery platform.
 
-## Confirmed MVP scope
+## Scope
+
 - Telegram and WhatsApp groups/channels
-- India-first audience
-- Free listings and free submissions
-- Public browsing without mandatory login
-- Premium dark visual direction
-- Supabase database and Cloudflare deployment target
+- India-first audience, public browsing, free listings
+- Supabase database and Cloudflare Workers deployment
 
 ## Tech stack
-- Next.js (App Router) + React + TypeScript
+
+- Next.js App Router, React and TypeScript
 - Tailwind CSS v4
 - Supabase (`@supabase/ssr`, `@supabase/supabase-js`)
-- Zod (validation-ready; backend workflow not fully wired yet)
+- Zod server-side submission validation
+- OpenNext Cloudflare adapter
 
 ## Local setup
-1. Install Node.js 22 LTS.
-2. Copy `.env.example` to `.env.local` and fill in values.
-3. Install dependencies: `npm install`
-4. Run dev server: `npm run dev`
-5. Open http://localhost:3000
+
+1. Install Node.js 22.12 or later.
+2. Copy `.env.example` to `.env.local` and set the required values.
+3. Install locked dependencies with `npm ci`.
+4. Run `npm run dev` and open http://localhost:3000.
 
 ## Environment variables
-- `NEXT_PUBLIC_SUPABASE_URL` - Supabase project URL (public)
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` - Supabase publishable/anon key (public)
-- `NEXT_PUBLIC_APP_URL` - canonical app URL (used for metadata/sitemap)
-- `SUPABASE_SERVICE_ROLE_KEY` - server-only secret (never expose client-side)
 
-## Current status
-This repository contains the discovery UI and a core Supabase schema draft.
+- `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — Supabase publishable/anon key.
+- `NEXT_PUBLIC_APP_URL` — canonical app URL for metadata and sitemap.
+- `SUPABASE_SERVICE_ROLE_KEY` — server-only submission credential; never expose it client-side or use a `NEXT_PUBLIC_*` name.
 
-Implemented now:
-- Responsive landing, explore, and submit pages
-- Explore page reads approved communities from Supabase when configured
-- Safe fallback to sample listings when live data is unavailable (local preview resilience)
-- Basic SEO metadata, sitemap, robots
+## Implemented
 
-Not production-ready yet (requires backend/workflow work):
-- Secure community submission API + validation + duplicate/spam protection
-- Authentication and owner dashboard
-- Moderation workflow (approve/reject) and admin controls
-- RLS policy hardening for writes and role-based access
-- Analytics ingestion (views/clicks) with privacy-safe aggregation
-- Image/logo storage (R2/Supabase Storage) and sanitization
-- Automated tests and deployment verification on Cloudflare
+- Responsive landing, live Explore and community detail pages.
+- Homepage, search, category filters, and pagination use approved, active Supabase listings.
+- Database failures are shown as errors; sample listings are not used as fallback.
+- Detail pages only link to HTTPS invite URLs on the corresponding platform.
+- Submission API validates input, limits request size, applies Cloudflare IP rate limiting, rejects duplicate invite links, and creates pending/unverified listings only.
+- Dynamic sitemap lists approved live communities; metadata and robots routes are configured.
+- GitHub Actions runs clean install, typecheck, lint, tests, production build, and a Cloudflare dry-run.
 
-## Scripts
-- `npm run dev` - start local dev server
-- `npm run build` - production build
-- `npm run start` - run production server
-- `npm run lint` - ESLint
-- `npm run typecheck` - TypeScript type check
+## Remaining product work
 
-## Deployment
-Configure Cloudflare deployment after verifying the selected Next.js/OpenNext versions against the current Cloudflare compatibility matrix. Do not deploy without explicit approval.
+- Owner authentication and dashboard; the app currently has no account system.
+- Moderator UI and approval/rejection workflow. Moderation must currently happen through an authorized Supabase admin workflow.
+- Privacy-safe analytics ingestion and logo/image storage.
+- Configure the Supabase environment values and server-only service-role secret before accepting submissions.
+- Configure the `SUBMISSION_LIMITER` Worker binding in the target Cloudflare environment.
+
+## Checks and scripts
+
+- `npm run dev` — Next.js development server.
+- `npm ci` — clean, lockfile-based install.
+- `npm run typecheck` — TypeScript.
+- `npm run lint` — ESLint.
+- `npm test` — unit tests.
+- `npm run build` — Next.js production build.
+- `npm run cloudflare:build` — OpenNext Worker build (after the Next.js build).
+- `npm run cloudflare:dry-run` — validate the generated Worker without deploying.
+- `npm run preview` — build and run in the local Cloudflare Workers runtime.
+- `npm run deploy` — deploys to Cloudflare; requires explicit authorization.
+
+## Cloudflare deployment
+
+1. Use Node.js 22.12 or later and run `npm ci`.
+2. Supply the three `NEXT_PUBLIC_*` values at build/runtime as appropriate.
+3. Add `SUPABASE_SERVICE_ROLE_KEY` as a Cloudflare Worker secret. Never commit credentials or put the service-role key in source control.
+4. Verify bindings and secrets, then test with `npm run preview`.
+5. `npm run deploy` is intentionally not part of CI and must not be run without deployment authorization.

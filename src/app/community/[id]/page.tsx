@@ -2,87 +2,55 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Globe, Languages, Tag } from "lucide-react";
+import { cache } from "react";
 import { Header } from "@/components/header";
 import { createClient } from "@/lib/supabase/server";
-import { communities as sampleCommunities, type Community } from "@/lib/sample-data";
+import {
+  getSafeInviteUrl,
+  toCommunityCard,
+  type CommunityCardData,
+  type CommunityListing,
+} from "@/lib/community-data";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
-type DbCommunityRow = {
-  id: string;
-  name: string;
-  platform: "telegram" | "whatsapp";
-  description: string;
-  language: string;
-  categories: { name: string } | { name: string }[] | null;
-};
+type CommunityDetails = CommunityCardData & { inviteUrl: string | null };
 
-function toDisplayPlatform(platform: DbCommunityRow["platform"]): Community["platform"] {
-  return platform === "telegram" ? "Telegram" : "WhatsApp";
-}
-
-function getInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const letters = (parts.length >= 2 ? parts.slice(0, 2) : [parts[0] ?? "G", parts[1] ?? "G"]).map(
-    (p) => p[0] ?? "",
-  );
-  return letters.join("").slice(0, 2).toUpperCase() || "GG";
-}
-
-function getCategoryName(categories: DbCommunityRow["categories"]) {
-  if (!categories) return "Community";
-  if (Array.isArray(categories)) return categories[0]?.name ?? "Community";
-  return categories.name ?? "Community";
-}
-
-async function getCommunity(id: string): Promise<Community | null> {
+const getCommunity = cache(async (id: string): Promise<CommunityDetails | null> => {
   const hasSupabaseConfig =
     Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
     Boolean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 
-  let dbErrored = false;
+  if (!hasSupabaseConfig) {
+    throw new Error("Community detail requires Supabase configuration.");
+  }
 
-  if (hasSupabaseConfig) {
-    try {
-      const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("communities")
-        .select("id, name, platform, description, language, categories(name)")
-        .eq("id", id)
-        .eq("moderation_status", "approved")
-        .eq("is_active", true)
-        .maybeSingle();
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("communities")
+      .select("id, name, platform, description, language, invite_url, category:categories!communities_category_id_fkey(name,slug)")
+      .eq("id", id)
+      .eq("moderation_status", "approved")
+      .eq("is_active", true)
+      .maybeSingle();
 
-      if (error) {
-        dbErrored = true;
-        console.error("Failed to load community:", error.message);
-      } else if (data) {
-        const row = data as DbCommunityRow;
-        return {
-          id: row.id,
-          name: row.name,
-          platform: toDisplayPlatform(row.platform),
-          category: getCategoryName(row.categories),
-          language: row.language,
-          description: row.description,
-          membersLabel: "Community listing",
-          initials: getInitials(row.name),
-          accent: "violet",
-        };
-      }
-    } catch (error) {
-      dbErrored = true;
-      console.error("Failed to load community:", error);
+    if (error) {
+      console.error("Failed to load community:", error.message);
+      throw new Error("Unable to load community details.");
     }
+    if (!data) return null;
+    const row = data as unknown as CommunityListing;
+    return {
+      ...toCommunityCard(row),
+      inviteUrl: row.invite_url ? getSafeInviteUrl(row.platform, row.invite_url) : null,
+    };
+  } catch (error) {
+    if (error instanceof Error && error.message === "Unable to load community details.") throw error;
+    console.error("Failed to connect to community data.");
+    throw new Error("Unable to load community details.");
   }
-
-  // Fallback to sample data only when DB is unavailable/unconfigured.
-  if (!hasSupabaseConfig || dbErrored) {
-    return sampleCommunities.find((item) => item.id === id) ?? null;
-  }
-
-  return null;
-}
+});
 
 export async function generateMetadata({
   params,
@@ -169,18 +137,24 @@ export default async function CommunityPage({
             <p className="text-sm text-violet-300">Community access</p>
             <h2 className="mt-2 text-xl font-bold">Join this community</h2>
             <p className="mt-3 text-sm leading-7 text-zinc-400">
-              Public join links will appear here after the secure moderation and redirect flow is enabled. This keeps listings safe and prevents unreviewed links from being published.
+              Continue to the original platform to join. Only links from approved, active listings are shown here.
             </p>
-            <button
-              type="button"
-              disabled
-              className="btn-primary mt-6 w-full cursor-not-allowed opacity-50"
-              title="Join links will be enabled after backend moderation is implemented"
-            >
-              Join link coming soon
-            </button>
+            {community.inviteUrl ? (
+              <a
+                href={community.inviteUrl}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="btn-primary mt-6 w-full"
+              >
+                Continue to {community.platform}
+              </a>
+            ) : (
+              <p role="status" className="mt-6 rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-sm text-amber-100">
+                A verified join link is not available for this listing.
+              </p>
+            )}
             <p className="mt-4 text-xs leading-6 text-zinc-500">
-              Listing status: visible on GroupGrow. Report or ownership features will be added with account verification.
+              Listing status: approved for public discovery.
             </p>
           </aside>
         </div>

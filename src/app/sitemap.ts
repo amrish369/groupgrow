@@ -1,34 +1,58 @@
 import type { MetadataRoute } from "next";
+import { createClient } from "@/lib/supabase/server";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const now = new Date();
+  let communities: { id: string; updated_at: string }[] = [];
+  try {
+    const supabase = await createClient();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase
+        .from("communities")
+        .select("id, updated_at")
+        .eq("moderation_status", "approved")
+        .eq("is_active", true)
+        .order("id")
+        .range(from, from + 999);
+      if (error) {
+        console.error("Failed to load sitemap communities:", error.message);
+        communities = [];
+        break;
+      }
+      const batch = (data ?? []) as { id: string; updated_at: string }[];
+      communities.push(...batch);
+      if (batch.length < 1000) break;
+    }
+  } catch (error) {
+    console.error("Failed to connect for sitemap generation:", error);
+  }
+
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${base}/`,
-      lastModified: now,
+      lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 1,
     },
     {
       url: `${base}/explore`,
-      lastModified: now,
+      lastModified: new Date(),
       changeFrequency: "daily",
       priority: 0.9,
     },
     {
       url: `${base}/submit`,
-      lastModified: now,
+      lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 0.7,
     },
   ];
 
-  // Include sample IDs as a safe fallback so detail routes are discoverable in preview.
-  const sampleIds = ["c1", "c2", "c3", "c4", "c5", "c6"];
-  const communityRoutes: MetadataRoute.Sitemap = sampleIds.map((id) => ({
+  const communityRoutes: MetadataRoute.Sitemap = communities.map(({ id, updated_at }) => ({
     url: `${base}/community/${id}`,
-    lastModified: now,
+    lastModified: updated_at,
     changeFrequency: "weekly",
     priority: 0.6,
   }));
