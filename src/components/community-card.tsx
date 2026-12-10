@@ -33,9 +33,9 @@ export function CommunityCard({ item }: { item: CommunityCardData }) {
         <Link
           href={`/community/${item.id}`}
           className="text-sm font-semibold text-white/90 transition hover:text-white"
-          aria-label={`View details for ${item.name}`}
+          aria-label={`View details and join ${item.name}`}
         >
-          View details ↗
+          View &amp; join ↗
         </Link>
       </div>
     </article>

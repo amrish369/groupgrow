@@ -66,4 +66,17 @@ describe("community data helpers", () => {
     });
     expect(toCommunityCard(row)).not.toHaveProperty("invite_url");
   });
+
+  it("shows a member count only when the database provides a valid count", () => {
+    const base = {
+      id: "community-2",
+      name: "India Tech",
+      platform: "telegram" as const,
+      description: "A technology community",
+      language: "English",
+      category: null,
+    };
+    expect(toCommunityCard({ ...base, member_count: 1250 }).membersLabel).toBe("1,250 members");
+    expect(toCommunityCard({ ...base, member_count: null }).membersLabel).toBe("Member count unavailable");
+  });
 });

@@ -12,6 +12,7 @@ export type CommunityListing = {
   logo_path?: string | null;
   community_type?: "group" | "channel";
   verification_status?: "unverified" | "verified";
+  member_count?: number | null;
   category: { name: string; slug: string } | { name: string; slug: string }[] | null;
   created_at?: string;
 };
@@ -59,7 +60,9 @@ export function toCommunityCard(row: CommunityListing): CommunityCardData {
     category: category?.name ?? "Community",
     language: row.language,
     description: row.description,
-    membersLabel: "Community listing",
+    membersLabel: Number.isSafeInteger(row.member_count) && Number(row.member_count) >= 0
+      ? `${new Intl.NumberFormat("en-IN").format(Number(row.member_count))} members`
+      : "Member count unavailable",
     initials: initials || "GG",
     logoUrl: getSafeCommunityImageUrl(row.platform, row.logo_path),
     accent: "violet",
