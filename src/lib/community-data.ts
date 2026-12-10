@@ -9,6 +9,7 @@ export type CommunityListing = {
   description: string;
   language: string;
   invite_url?: string;
+  logo_path?: string | null;
   community_type?: "group" | "channel";
   verification_status?: "unverified" | "verified";
   category: { name: string; slug: string } | { name: string; slug: string }[] | null;
@@ -36,6 +37,7 @@ export type CommunityCardData = {
   description: string;
   membersLabel: string;
   initials: string;
+  logoUrl: string | null;
   accent: string;
 };
 
@@ -59,8 +61,41 @@ export function toCommunityCard(row: CommunityListing): CommunityCardData {
     description: row.description,
     membersLabel: "Community listing",
     initials: initials || "GG",
+    logoUrl: getSafeCommunityImageUrl(row.platform, row.logo_path),
     accent: "violet",
   };
+}
+
+export function getSafeCommunityImageUrl(
+  platform: CommunityPlatform,
+  rawUrl?: string | null,
+): string | null {
+  if (!rawUrl) return null;
+  try {
+    const url = new URL(rawUrl);
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    const host = url.hostname.toLowerCase();
+    const isTelegramImage =
+      platform === "telegram" &&
+      (host === "cdn-telegram.org" ||
+        /^cdn\d+\.cdn-telegram\.org$/.test(host) ||
+        /^cdn\d+\.telesco\.pe$/.test(host) ||
+        (host === "t.me" && url.pathname.startsWith("/i/userpic/")));
+    const isWhatsAppImage =
+      platform === "whatsapp" &&
+      (host.endsWith(".whatsapp.net") ||
+        host === "whatsapp.net" ||
+        host.endsWith(".whatsapp.com") ||
+        host === "whatsapp.com");
+    const isPublicSupabaseStorage =
+      host.endsWith(".supabase.co") &&
+      url.pathname.startsWith("/storage/v1/object/public/");
+    return isTelegramImage || isWhatsAppImage || isPublicSupabaseStorage
+      ? url.toString()
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 export function parsePage(value: string | string[] | undefined): number {
@@ -110,7 +145,7 @@ export async function getHomepageCommunities(
 ): Promise<{ data: CommunityCardData[]; error: boolean }> {
   const { data, error } = await supabase
     .from("communities")
-    .select("id, name, platform, community_type, verification_status, description, language, category:categories!communities_category_id_fkey(name,slug)")
+    .select("id, name, platform, logo_path, community_type, verification_status, description, language, category:categories!communities_category_id_fkey(name,slug)")
     .eq("moderation_status", "approved")
     .eq("is_active", true)
     .order("created_at", { ascending: false })
@@ -137,7 +172,7 @@ export async function getTrendingCommunities(
   const ranks = ranked as { community_id: string; join_clicks: number }[];
   const { data, error } = await supabase
     .from("communities")
-    .select("id, name, platform, community_type, verification_status, description, language, category:categories!communities_category_id_fkey(name,slug)")
+    .select("id, name, platform, logo_path, community_type, verification_status, description, language, category:categories!communities_category_id_fkey(name,slug)")
     .in("id", ranks.map(({ community_id }) => community_id))
     .eq("moderation_status", "approved")
     .eq("is_active", true);

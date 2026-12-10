@@ -1,4 +1,5 @@
 import {
+  getSafeCommunityImageUrl,
   getSafeInviteUrl,
   type CommunityPlatform,
 } from "./community-data";
@@ -65,6 +66,17 @@ function metaContent(html: string, key: string): string | undefined {
   }
 }
 
+function telegramPublicAvatar(html: string): string | undefined {
+  const imageTag = html.match(
+    /<img\b(?=[^>]*\bclass=["'][^"']*\btgme_page_photo_image\b)[^>]*>/i,
+  )?.[0];
+  const imageFromTag = imageTag?.match(/\bsrc=["']([^"']{1,2048})["']/i)?.[1];
+  const imageFromStyle = html.match(
+    /background-image:\s*url\((["']?)(https:\/\/cdn\d+\.cdn-telegram\.org\/[^)'"]{1,2048})\1\)/i,
+  )?.[2];
+  return imageFromTag ?? imageFromStyle;
+}
+
 export function extractPublicMetadata(
   html: string,
   platform: CommunityPlatform,
@@ -79,10 +91,12 @@ export function extractPublicMetadata(
     metaContent(html, "og:description") ??
     metaContent(html, "description") ??
     metaContent(html, "twitter:description");
-  const image = metaContent(html, "og:image");
+  const image =
+    metaContent(html, "og:image") ??
+    (platform === "telegram" ? telegramPublicAvatar(html) : undefined);
   let imageUrl: string | undefined;
   try {
-    if (image && new URL(image).protocol === "https:") imageUrl = image;
+    if (image) imageUrl = getSafeCommunityImageUrl(platform, image) ?? undefined;
   } catch {
     // Ignore invalid or relative image references.
   }

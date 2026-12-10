@@ -68,7 +68,7 @@ export default async function Explore({
         let query = supabase
           .from("communities")
           .select(
-            "id, name, platform, community_type, verification_status, description, language, category:categories!communities_category_id_fkey(name,slug)",
+            "id, name, platform, logo_path, community_type, verification_status, description, language, category:categories!communities_category_id_fkey(name,slug)",
             { count: "exact" },
           )
           .eq("moderation_status", "approved")

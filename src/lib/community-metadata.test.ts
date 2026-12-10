@@ -27,13 +27,21 @@ describe("public community metadata helpers", () => {
 
   it("extracts public metadata without inventing missing values", () => {
     expect(extractPublicMetadata(
-      '<meta property="og:title" content="India &amp; Tech"><meta name="description" content="A public technology group in India."><meta property="og:image" content="https://cdn.example/logo.jpg">',
+      '<meta property="og:title" content="India &amp; Tech"><meta name="description" content="A public technology group in India."><meta property="og:image" content="https://cdn4.cdn-telegram.org/file/logo.jpg">',
       "telegram",
     )).toEqual({
       name: "India & Tech",
       description: "A public technology group in India.",
-      imageUrl: "https://cdn.example/logo.jpg",
+      imageUrl: "https://cdn4.cdn-telegram.org/file/logo.jpg",
     });
+    expect(extractPublicMetadata(
+      '<div class="tgme_page_photo_image" style="background-image:url(\'https://cdn4.cdn-telegram.org/file/avatar.jpg\')"></div>',
+      "telegram",
+    ).imageUrl).toBe("https://cdn4.cdn-telegram.org/file/avatar.jpg");
+    expect(extractPublicMetadata(
+      '<meta property="og:image" content="https://tracker.example/pixel.png">',
+      "telegram",
+    ).imageUrl).toBeUndefined();
     expect(extractPublicMetadata("<html><title>Join Telegram</title></html>", "whatsapp"))
       .toEqual({});
   });

@@ -1,13 +1,12 @@
 import Link from "next/link";
 import type { CommunityCardData } from "@/lib/community-data";
+import { CommunityAvatar } from "@/components/community-avatar";
 
 export function CommunityCard({ item }: { item: CommunityCardData }) {
   return (
     <article className="card flex h-full flex-col p-5">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/30 to-cyan-400/20 text-sm font-black text-white">
-          {item.initials}
-        </div>
+        <CommunityAvatar name={item.name} initials={item.initials} imageUrl={item.logoUrl} />
         <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-zinc-300">
           {item.platform}
         </span>

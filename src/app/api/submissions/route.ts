@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   createCommunitySlug,
+  normalizeLogoUrl,
   normalizeInviteUrl,
   submissionSchema,
 } from "@/lib/submission";
@@ -126,6 +127,7 @@ export async function POST(request: Request) {
       slug: createCommunitySlug(input.name),
       description: input.description,
       invite_url: invite.inviteUrl,
+      logo_path: normalizeLogoUrl(input.platform, input.logoUrl) ?? null,
       normalized_invite_key: invite.normalizedInviteKey,
       language: input.language,
       moderation_status: "pending",

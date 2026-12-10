@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { getSafeInviteUrl, type CommunityPlatform } from "./community-data";
+import {
+  getSafeCommunityImageUrl,
+  getSafeInviteUrl,
+  type CommunityPlatform,
+} from "./community-data";
 
 export const submissionSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -8,6 +12,7 @@ export const submissionSchema = z.object({
   language: z.string().trim().min(1).max(40),
   categorySlug: z.string().trim().max(80).optional().default(""),
   inviteUrl: z.string().trim().url().max(2048),
+  logoUrl: z.union([z.string().trim().url().max(2048), z.literal("")]).optional().default(""),
   description: z.string().trim().min(10).max(3000),
   email: z.union([z.string().trim().email().max(254), z.literal("")]).optional().default(""),
   company: z.string().max(200).optional().default(""),
@@ -26,6 +31,13 @@ export function normalizeInviteUrl(platform: CommunityPlatform, rawUrl: string):
   normalized.hash = "";
   normalized.pathname = normalized.pathname.replace(/\/+$/, "") || "/";
   return { inviteUrl, normalizedInviteKey: normalized.toString() };
+}
+
+export function normalizeLogoUrl(
+  platform: CommunityPlatform,
+  rawUrl: string,
+): string | null {
+  return getSafeCommunityImageUrl(platform, rawUrl);
 }
 
 export function createCommunitySlug(name: string): string {

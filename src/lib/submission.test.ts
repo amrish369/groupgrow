@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createCommunitySlug,
+  normalizeLogoUrl,
   normalizeInviteUrl,
   submissionSchema,
 } from "./submission";
@@ -20,6 +21,8 @@ const validSubmission = {
 describe("submission validation", () => {
   it("accepts valid listing fields and rejects unrecognized write fields", () => {
     expect(submissionSchema.safeParse(validSubmission).success).toBe(true);
+    expect(submissionSchema.safeParse({ ...validSubmission, logoUrl: "" }).success).toBe(true);
+    expect(normalizeLogoUrl("telegram", "https://evil.example/avatar.jpg")).toBeNull();
     expect(submissionSchema.safeParse({ ...validSubmission, moderation_status: "approved" }).success).toBe(false);
   });
 

@@ -62,7 +62,7 @@ export default async function CategoryPage({
   if (!category) notFound();
   const supabase = await createClient();
   const { data, error } = await supabase.from("communities")
-    .select("id, name, platform, community_type, verification_status, description, language, category:categories!communities_category_id_fkey(name,slug)")
+    .select("id, name, platform, logo_path, community_type, verification_status, description, language, category:categories!communities_category_id_fkey(name,slug)")
     .eq("category_id", category.id)
     .eq("moderation_status", "approved")
     .eq("is_active", true)

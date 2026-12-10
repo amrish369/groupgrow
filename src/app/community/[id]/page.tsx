@@ -7,6 +7,7 @@ import { Header } from "@/components/header";
 import { ReportLinkForm } from "./report-link-form";
 import { ShareCommunityButton } from "@/components/share-community-button";
 import { JoinCommunityLink } from "@/components/join-community-link";
+import { CommunityAvatar } from "@/components/community-avatar";
 import { createClient } from "@/lib/supabase/server";
 import {
   getSafeInviteUrl,
@@ -32,7 +33,7 @@ const getCommunity = cache(async (id: string): Promise<CommunityDetails | null> 
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("communities")
-      .select("id, name, platform, community_type, verification_status, description, language, invite_url, category:categories!communities_category_id_fkey(name,slug)")
+      .select("id, name, platform, logo_path, community_type, verification_status, description, language, invite_url, category:categories!communities_category_id_fkey(name,slug)")
       .eq("id", id)
       .eq("moderation_status", "approved")
       .eq("is_active", true)
@@ -102,9 +103,12 @@ export default async function CommunityPage({
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_.8fr]">
           <section className="card p-7 md:p-8">
             <div className="flex flex-wrap items-start gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/30 to-cyan-400/20 text-lg font-black text-white">
-                {community.initials}
-              </div>
+              <CommunityAvatar
+                name={community.name}
+                initials={community.initials}
+                imageUrl={community.logoUrl}
+                size="detail"
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-3">
                   <h1 className="text-3xl font-black tracking-tight md:text-4xl">{community.name}</h1>

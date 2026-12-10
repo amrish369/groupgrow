@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  getSafeCommunityImageUrl,
   getSafeInviteUrl,
   parsePage,
   searchTerm,
@@ -33,6 +34,17 @@ describe("community data helpers", () => {
     expect(getSafeInviteUrl("telegram", "https://t.me.evil.example/group")).toBeNull();
   });
 
+  it("accepts only platform image CDNs and public Supabase storage logos", () => {
+    expect(getSafeCommunityImageUrl("telegram", "https://cdn4.cdn-telegram.org/file/avatar.jpg"))
+      .toBe("https://cdn4.cdn-telegram.org/file/avatar.jpg");
+    expect(getSafeCommunityImageUrl("telegram", "https://cdn1.telesco.pe/file/avatar.jpg"))
+      .toBe("https://cdn1.telesco.pe/file/avatar.jpg");
+    expect(getSafeCommunityImageUrl("whatsapp", "https://pps.whatsapp.net/avatar.jpg"))
+      .toBe("https://pps.whatsapp.net/avatar.jpg");
+    expect(getSafeCommunityImageUrl("telegram", "https://evil.example/avatar.jpg")).toBeNull();
+    expect(getSafeCommunityImageUrl("whatsapp", "http://pps.whatsapp.net/avatar.jpg")).toBeNull();
+  });
+
   it("maps database listing data without exposing invite URLs in cards", () => {
     const row: CommunityListing = {
       id: "community-1",
@@ -41,6 +53,7 @@ describe("community data helpers", () => {
       description: "A technology community",
       language: "English",
       invite_url: "https://t.me/india",
+      logo_path: "https://cdn4.cdn-telegram.org/file/avatar.jpg",
       category: { name: "Technology", slug: "technology" },
     };
     expect(toCommunityCard(row)).toMatchObject({
@@ -49,6 +62,7 @@ describe("community data helpers", () => {
       platform: "Telegram",
       category: "Technology",
       initials: "IT",
+      logoUrl: "https://cdn4.cdn-telegram.org/file/avatar.jpg",
     });
     expect(toCommunityCard(row)).not.toHaveProperty("invite_url");
   });

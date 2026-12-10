@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { PublicCategory } from "@/lib/community-data";
 import { detectInvitePlatform } from "@/lib/community-metadata";
 import { trackGrowthEvent } from "@/components/growth-tracker";
+import { CommunityAvatar } from "@/components/community-avatar";
 
 export function SubmissionForm({ categories }: { categories: PublicCategory[] }) {
   const [pending, setPending] = useState(false);
@@ -15,12 +16,14 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
   const [metadataStatus, setMetadataStatus] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
   const [submissionStarted, setSubmissionStarted] = useState(false);
 
   function updateInviteUrl(value: string) {
     setInviteUrl(value);
     setPlatform(detectInvitePlatform(value));
     setDuplicate(false);
+    setLogoUrl("");
     setMetadataStatus("");
   }
 
@@ -44,6 +47,7 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
         platform?: "telegram" | "whatsapp";
         name?: string;
         description?: string;
+        imageUrl?: string;
         duplicate?: boolean;
         source?: string;
         error?: string;
@@ -52,6 +56,7 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
       if (result.platform) setPlatform(result.platform);
       if (result.name) setName(result.name);
       if (result.description) setDescription(result.description);
+      if (result.imageUrl) setLogoUrl(result.imageUrl);
       setDuplicate(Boolean(result.duplicate));
       setMetadataStatus(
         result.duplicate
@@ -98,6 +103,7 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
       setPlatform(null);
       setName("");
       setDescription("");
+      setLogoUrl("");
       setDuplicate(false);
       setMetadataStatus("");
       setSubmissionStarted(false);
@@ -132,6 +138,13 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
           </button>
         </div>
       </label>
+      {logoUrl && (
+        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+          <CommunityAvatar name={name || "Community"} initials={(name || "GG").slice(0, 2).toUpperCase()} imageUrl={logoUrl} />
+          <p className="text-sm text-zinc-400">Public profile image found. It will be shown with the approved listing.</p>
+        </div>
+      )}
+      <input type="hidden" name="logoUrl" value={logoUrl} />
       {(platform || metadataStatus) && (
         <div role={metadataStatus && (duplicate || metadataStatus.startsWith("Enter") || metadataStatus.startsWith("Too many") || metadataStatus.startsWith("Could not")) ? "alert" : "status"} className={`rounded-xl border px-3 py-2 text-sm ${duplicate ? "border-amber-400/20 bg-amber-400/5 text-amber-100" : "border-white/10 bg-white/[0.03] text-zinc-300"}`}>
           {platform && <span className="font-semibold">{platform === "telegram" ? "Telegram" : "WhatsApp"} detected. </span>}
