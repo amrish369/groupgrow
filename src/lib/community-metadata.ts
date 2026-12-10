@@ -9,6 +9,8 @@ export type CommunityMetadata = {
   name?: string;
   description?: string;
   imageUrl?: string;
+  validation?: "valid" | "invalid" | "inaccessible" | "unknown";
+  validationStatus?: 404 | 410;
   source: "public_preview" | "unavailable";
 };
 
@@ -120,45 +122,73 @@ export function getPreviewRequestUrl(
   if (platform === "telegram") {
     const parts = url.pathname.split("/").filter(Boolean);
     const username = parts[0];
-    if (!username || username.startsWith("+") || username === "joinchat") return null;
-    return `https://t.me/s/${encodeURIComponent(username)}`;
+    if (
+      !username ||
+      username.toLowerCase() === "joinchat" ||
+      !/^[A-Za-z0-9_]{1,64}$/.test(username)
+    ) return null;
+    return `https://t.me/s/${username}`;
   }
   return safeUrl;
 }
 
-export async function fetchPublicCommunityMetadata(
-  platform: CommunityPlatform,
-  inviteUrl: string,
-  fetcher: typeof fetch = fetch,
-): Promise<CommunityMetadata> {
-  const target = getPreviewRequestUrl(platform, inviteUrl);
-  if (!target) return { platform, source: "unavailable" };
+type TelegramPageResult = {
+  validation: "valid" | "invalid" | "inaccessible" | "unknown";
+  validationStatus?: 404 | 410;
+  metadata?: Omit<CommunityMetadata, "platform" | "validation" | "validationStatus" | "source">;
+};
+
+const MAX_PREVIEW_BYTES = 512 * 1024;
+const PREVIEW_TIMEOUT_MS = 3500;
+
+function isSafeTelegramPreviewTarget(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" &&
+      url.hostname === "t.me" &&
+      !url.port &&
+      !url.username &&
+      !url.password;
+  } catch {
+    return false;
+  }
+}
+
+async function fetchTelegramPage(
+  target: string,
+  fetcher: typeof fetch,
+): Promise<TelegramPageResult> {
+  if (!isSafeTelegramPreviewTarget(target)) return { validation: "unknown" };
 
   try {
     const response = await fetcher(target, {
       method: "GET",
       redirect: "manual",
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(PREVIEW_TIMEOUT_MS),
       headers: { accept: "text/html", "user-agent": "GroupGrowPreviewBot/1.0" },
     });
-    if (!response.ok || response.status >= 300) {
-      return { platform, source: "unavailable" };
+    if (response.status === 404 || response.status === 410) {
+      return { validation: "invalid", validationStatus: response.status };
     }
+    if (response.status === 401 || response.status === 403) {
+      return { validation: "inaccessible" };
+    }
+    if (!response.ok || response.status >= 300) return { validation: "unknown" };
+
     const contentType = response.headers.get("content-type") ?? "";
-    if (!contentType.toLowerCase().includes("text/html")) {
-      return { platform, source: "unavailable" };
-    }
+    if (!contentType.toLowerCase().includes("text/html")) return { validation: "unknown" };
     const reader = response.body?.getReader();
-    if (!reader) return { platform, source: "unavailable" };
+    if (!reader) return { validation: "unknown" };
+
     const chunks: Uint8Array[] = [];
     let size = 0;
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 512 * 1024) {
+      if (size > MAX_PREVIEW_BYTES) {
         await reader.cancel();
-        return { platform, source: "unavailable" };
+        return { validation: "unknown" };
       }
       chunks.push(value);
     }
@@ -168,14 +198,68 @@ export async function fetchPublicCommunityMetadata(
       bytes.set(chunk, offset);
       offset += chunk.byteLength;
     }
-    const html = new TextDecoder().decode(bytes);
-    const metadata = extractPublicMetadata(html, platform);
+
     return {
-      platform,
-      ...metadata,
-      source: metadata.name || metadata.description ? "public_preview" : "unavailable",
+      validation: "valid",
+      metadata: extractPublicMetadata(new TextDecoder().decode(bytes), "telegram"),
     };
   } catch {
-    return { platform, source: "unavailable" };
+    return { validation: "unknown" };
   }
+}
+
+export async function fetchPublicCommunityMetadata(
+  platform: CommunityPlatform,
+  inviteUrl: string,
+  fetcher: typeof fetch = fetch,
+): Promise<CommunityMetadata> {
+  // WhatsApp does not expose a supported public group-metadata API. Do not
+  // scrape invite pages or attempt to access private group information.
+  if (platform === "whatsapp") {
+    return { platform, validation: "unknown", source: "unavailable" };
+  }
+  const primaryTarget = getPreviewRequestUrl(platform, inviteUrl);
+  if (!primaryTarget) return { platform, validation: "unknown", source: "unavailable" };
+
+  // Telegram's /s/ preview remains the preferred source. Try the public
+  // profile page only when that preview contains no usable public metadata.
+  const primary = await fetchTelegramPage(primaryTarget, fetcher);
+  const primaryMetadata = primary.metadata;
+  const primaryHasMetadata = Boolean(
+    primaryMetadata?.name || primaryMetadata?.description || primaryMetadata?.imageUrl,
+  );
+
+  let fallback: TelegramPageResult | undefined;
+  if (!primaryHasMetadata) {
+    const publicPageTarget = `https://t.me/${new URL(primaryTarget).pathname.split("/").filter(Boolean).at(-1)}`;
+    fallback = await fetchTelegramPage(publicPageTarget, fetcher);
+  }
+
+  const metadata = primaryHasMetadata
+    ? primaryMetadata
+    : fallback?.metadata;
+  if (metadata && (metadata.name || metadata.description || metadata.imageUrl)) {
+    return {
+      platform,
+      validation: "valid",
+      ...metadata,
+      source: "public_preview",
+    };
+  }
+
+  const results = fallback ? [primary, fallback] : [primary];
+  const validation = results.some((result) => result.validation === "valid")
+    ? "valid"
+    : results.some((result) => result.validation === "inaccessible")
+      ? "inaccessible"
+      : results.length === 2 && results.every((result) => result.validation === "invalid")
+        ? "invalid"
+        : "unknown";
+  const validationStatus = results.find((result) => result.validationStatus)?.validationStatus;
+  return {
+    platform,
+    validation,
+    ...(validation === "invalid" && validationStatus ? { validationStatus } : {}),
+    source: "unavailable",
+  };
 }

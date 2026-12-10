@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   detectInvitePlatform,
   extractPublicMetadata,
+  fetchPublicCommunityMetadata,
   getPreviewRequestUrl,
   isPotentialDuplicate,
 } from "./community-metadata";
@@ -44,6 +45,96 @@ describe("public community metadata helpers", () => {
     ).imageUrl).toBeUndefined();
     expect(extractPublicMetadata("<html><title>Join Telegram</title></html>", "whatsapp"))
       .toEqual({});
+  });
+
+  it("does not scrape WhatsApp invite pages for metadata", async () => {
+    const fetcher = vi.fn();
+    await expect(fetchPublicCommunityMetadata(
+      "whatsapp",
+      "https://chat.whatsapp.com/invite",
+      fetcher,
+    )).resolves.toMatchObject({ source: "unavailable", validation: "unknown" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("reports an expired Telegram public link as invalid", async () => {
+    const result = await fetchPublicCommunityMetadata(
+      "telegram",
+      "https://t.me/public_channel",
+      vi.fn().mockResolvedValue(new Response(null, { status: 404 })),
+    );
+    expect(result.validation).toBe("invalid");
+    expect(result.source).toBe("unavailable");
+  });
+
+  it("falls back to the public Telegram profile when /s/ has no metadata", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response("<html><body>No preview</body></html>", {
+        headers: { "content-type": "text/html" },
+      }))
+      .mockResolvedValueOnce(new Response(
+        '<html><head><meta property="og:title" content="Public Study Group"><meta property="og:description" content="Public discussions for exam preparation."><meta property="og:image" content="https://cdn4.cdn-telegram.org/file/group.jpg"></head></html>',
+        { headers: { "content-type": "text/html" } },
+      ));
+
+    const result = await fetchPublicCommunityMetadata(
+      "telegram",
+      "https://t.me/publicstudygroup",
+      fetcher,
+    );
+
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls[0][0]).toBe("https://t.me/s/publicstudygroup");
+    expect(fetcher.mock.calls[1][0]).toBe("https://t.me/publicstudygroup");
+    expect(fetcher.mock.calls[0][1]).toMatchObject({ redirect: "manual" });
+    expect(result).toMatchObject({
+      name: "Public Study Group",
+      description: "Public discussions for exam preparation.",
+      imageUrl: "https://cdn4.cdn-telegram.org/file/group.jpg",
+      source: "public_preview",
+      validation: "valid",
+    });
+    expect(result).not.toHaveProperty("memberCount");
+  });
+
+  it("keeps metadata unavailable when both Telegram endpoints fail", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(null, { status: 502 }));
+
+    const result = await fetchPublicCommunityMetadata(
+      "telegram",
+      "https://t.me/publicstudygroup",
+      fetcher,
+    );
+
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({
+      platform: "telegram",
+      validation: "unknown",
+      source: "unavailable",
+    });
+    expect(result).not.toHaveProperty("name");
+    expect(result).not.toHaveProperty("description");
+    expect(result).not.toHaveProperty("imageUrl");
+  });
+
+  it("does not fetch invalid or private Telegram URLs", async () => {
+    const fetcher = vi.fn();
+    for (const inviteUrl of [
+      "http://t.me/publicgroup",
+      "https://t.me.evil.example/publicgroup",
+      "https://example.com/publicgroup",
+      "https://t.me/+privateInvite",
+      "https://t.me/joinchat/privateInvite",
+    ]) {
+      const result = await fetchPublicCommunityMetadata("telegram", inviteUrl, fetcher);
+      expect(result.source).toBe("unavailable");
+      expect(result).not.toHaveProperty("name");
+      expect(result).not.toHaveProperty("description");
+      expect(result).not.toHaveProperty("imageUrl");
+    }
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("supports stable duplicate invite checks", () => {
