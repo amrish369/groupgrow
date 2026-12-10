@@ -13,6 +13,12 @@ export const metadata: Metadata = {
   description:
     "Find Telegram groups and WhatsApp communities in India by category and language. Discover communities or submit your own free listing.",
   applicationName: "GroupGrow",
+
+  // Google Search Console verification
+  verification: {
+    google: "jCffI9l6_rDIKWo1dSRWwC0Ycnw8-PVOGeW1e-rpMII",
+  },
+
   keywords: [
     "Telegram groups India",
     "WhatsApp groups India",
@@ -31,7 +37,14 @@ export const metadata: Metadata = {
     description:
       "Browse Indian Telegram groups and WhatsApp communities by category and language, or submit your own community free.",
     locale: "en_IN",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "GroupGrow community directory" }],
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "GroupGrow community directory",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
@@ -47,7 +60,9 @@ export const metadata: Metadata = {
   category: "technology",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
       <body className="min-h-screen text-[#0A2540] antialiased">
