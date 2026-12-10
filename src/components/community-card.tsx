@@ -18,6 +18,10 @@ export function CommunityCard({ item }: { item: CommunityCardData }) {
           {item.name}
         </Link>
       </h3>
+      <div className="mt-2 flex flex-wrap gap-2 text-xs">
+        <span className="rounded-full border border-white/10 px-2.5 py-1 text-zinc-400">{item.communityType}</span>
+        {item.verified && <span className="rounded-full border border-emerald-400/20 bg-emerald-400/5 px-2.5 py-1 text-emerald-200">Verified</span>}
+      </div>
       <p className="mt-2 min-h-12 text-sm leading-6 text-zinc-400">{item.description}</p>
 
       <div className="mt-4 flex flex-wrap gap-2 text-xs text-zinc-400">

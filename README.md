@@ -36,7 +36,11 @@ India-first Telegram and WhatsApp community discovery platform.
 - Homepage, search, category filters, and pagination use approved, active Supabase listings.
 - Database failures are shown as errors; sample listings are not used as fallback.
 - Detail pages only link to HTTPS invite URLs on the corresponding platform.
+- Submission detects Telegram and WhatsApp invite domains, fetches bounded public preview metadata where available, checks duplicate links, and allows manual edits before submit.
+- Metadata lookups use fixed HTTPS platform hosts, a timeout, response-size limits, redirect refusal, short-lived caching, and Cloudflare IP rate limiting. No user sessions or private groups are accessed.
 - Submission API validates input, limits request size, applies Cloudflare IP rate limiting, rejects duplicate invite links, and creates pending/unverified listings only.
+- Explore supports platform, group/channel, category, language, verification, recent, and alphabetical filters.
+- Approved listing pages distinguish verified status from approval and accept rate-limited broken-link reports.
 - Dynamic sitemap lists approved live communities; metadata and robots routes are configured.
 - GitHub Actions runs clean install, typecheck, lint, tests, production build, and a Cloudflare dry-run.
 
@@ -44,7 +48,9 @@ India-first Telegram and WhatsApp community discovery platform.
 
 - Owner authentication and dashboard; the app currently has no account system.
 - Moderator UI and approval/rejection workflow. Moderation must currently happen through an authorized Supabase admin workflow.
-- Privacy-safe analytics ingestion and logo/image storage.
+- Metadata may be unavailable for private or platform-restricted links; submitters can enter details manually. Public member counts are not displayed unless a reliable source is added.
+- Logo upload/storage, tag search, debounce search, related-community sections, and curated category SEO pages have not been implemented.
+- Privacy-safe analytics ingestion.
 - Configure the Supabase environment values and server-only service-role secret before accepting submissions.
 - Configure the `SUBMISSION_LIMITER` Worker binding in the target Cloudflare environment.
 

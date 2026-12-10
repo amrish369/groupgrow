@@ -23,6 +23,10 @@ type SearchParams = {
   q?: string | string[];
   category?: string | string[];
   platform?: string | string[];
+  type?: string | string[];
+  language?: string | string[];
+  sort?: string | string[];
+  verified?: string | string[];
   page?: string | string[];
 };
 
@@ -45,6 +49,10 @@ export default async function Explore({
   const q = searchTerm(getParam(resolved.q));
   const categorySlug = getParam(resolved.category).toLowerCase().slice(0, 80);
   const platform = getParam(resolved.platform).toLowerCase();
+  const type = getParam(resolved.type).toLowerCase();
+  const language = searchTerm(getParam(resolved.language)).slice(0, 40);
+  const sort = getParam(resolved.sort).toLowerCase() === "alphabetical" ? "alphabetical" : "recent";
+  const verified = getParam(resolved.verified) === "true";
   const page = parsePage(resolved.page);
 
   let rows: CommunityListing[] = [];
@@ -60,16 +68,19 @@ export default async function Explore({
         let query = supabase
           .from("communities")
           .select(
-            "id, name, platform, description, language, category:categories!communities_category_id_fkey(name,slug)",
+            "id, name, platform, community_type, verification_status, description, language, category:categories!communities_category_id_fkey(name,slug)",
             { count: "exact" },
           )
           .eq("moderation_status", "approved")
           .eq("is_active", true)
-          .order("created_at", { ascending: false });
+          .order(sort === "alphabetical" ? "name" : "created_at", { ascending: sort === "alphabetical" });
 
         if (platform === "telegram" || platform === "whatsapp") {
           query = query.eq("platform", platform);
         }
+        if (type === "group" || type === "channel") query = query.eq("community_type", type);
+        if (language) query = query.ilike("language", `%${language}%`);
+        if (verified) query = query.eq("verification_status", "verified");
         if (categorySlug) query = query.eq("category.slug", categorySlug);
         if (q) {
           query = query.or(
@@ -103,6 +114,10 @@ export default async function Explore({
   if (q) params.set("q", q);
   if (categorySlug) params.set("category", categorySlug);
   if (platform === "telegram" || platform === "whatsapp") params.set("platform", platform);
+  if (type === "group" || type === "channel") params.set("type", type);
+  if (language) params.set("language", language);
+  if (sort === "alphabetical") params.set("sort", sort);
+  if (verified) params.set("verified", "true");
 
   return (
     <>
@@ -118,7 +133,7 @@ export default async function Explore({
           </p>
         </div>
 
-        <form className="glass mt-8 grid gap-3 rounded-2xl p-4 md:grid-cols-[1fr_180px_180px_auto]" method="get">
+        <form className="glass mt-8 grid gap-3 rounded-2xl p-4 md:grid-cols-3 lg:grid-cols-6" method="get">
           <label className="block">
             <span className="sr-only">Search communities</span>
             <input name="q" defaultValue={q} className="input" placeholder="Search by name, description, or language..." maxLength={80} />
@@ -138,6 +153,29 @@ export default async function Explore({
               {categories.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
             </select>
           </label>
+          <label className="block">
+            <span className="sr-only">Community type</span>
+            <select name="type" defaultValue={type} className="input">
+              <option value="">Groups &amp; channels</option>
+              <option value="group">Groups</option>
+              <option value="channel">Channels</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className="sr-only">Language</span>
+            <input name="language" defaultValue={language} className="input" placeholder="Language" maxLength={40} />
+          </label>
+          <label className="block">
+            <span className="sr-only">Sort listings</span>
+            <select name="sort" defaultValue={sort} className="input">
+              <option value="recent">Recently added</option>
+              <option value="alphabetical">Alphabetical</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm text-zinc-300">
+            <input type="checkbox" name="verified" value="true" defaultChecked={verified} className="accent-violet-400" />
+            Verified only
+          </label>
           <button type="submit" className="btn-primary md:self-stretch">Search</button>
         </form>
 
@@ -151,7 +189,7 @@ export default async function Explore({
           <>
             <div className="mt-8 flex items-center justify-between gap-4 text-sm text-zinc-400">
               <p>{total} {total === 1 ? "community" : "communities"} found</p>
-              {(q || categorySlug || platform || page > 1) && <Link href="/explore" className="text-zinc-300 transition hover:text-white">Clear filters</Link>}
+              {(q || categorySlug || platform || type || language || verified || page > 1 || sort !== "recent") && <Link href="/explore" className="text-zinc-300 transition hover:text-white">Clear filters</Link>}
             </div>
 
             {cards.length === 0 ? (

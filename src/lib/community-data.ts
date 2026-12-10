@@ -9,6 +9,8 @@ export type CommunityListing = {
   description: string;
   language: string;
   invite_url?: string;
+  community_type?: "group" | "channel";
+  verification_status?: "unverified" | "verified";
   category: { name: string; slug: string } | { name: string; slug: string }[] | null;
   created_at?: string;
 };
@@ -22,6 +24,8 @@ export type CommunityCardData = {
   id: string;
   name: string;
   platform: "Telegram" | "WhatsApp";
+  communityType: "Group" | "Channel";
+  verified: boolean;
   category: string;
   language: string;
   description: string;
@@ -43,6 +47,8 @@ export function toCommunityCard(row: CommunityListing): CommunityCardData {
     id: row.id,
     name: row.name,
     platform: row.platform === "telegram" ? "Telegram" : "WhatsApp",
+    communityType: row.community_type === "channel" ? "Channel" : "Group",
+    verified: row.verification_status === "verified",
     category: category?.name ?? "Community",
     language: row.language,
     description: row.description,
@@ -99,7 +105,7 @@ export async function getHomepageCommunities(
 ): Promise<{ data: CommunityCardData[]; error: boolean }> {
   const { data, error } = await supabase
     .from("communities")
-    .select("id, name, platform, description, language, category:categories!communities_category_id_fkey(name,slug)")
+    .select("id, name, platform, community_type, verification_status, description, language, category:categories!communities_category_id_fkey(name,slug)")
     .eq("moderation_status", "approved")
     .eq("is_active", true)
     .order("created_at", { ascending: false })

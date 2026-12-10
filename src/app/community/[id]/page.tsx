@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Globe, Languages, Tag } from "lucide-react";
 import { cache } from "react";
 import { Header } from "@/components/header";
+import { ReportLinkForm } from "./report-link-form";
 import { createClient } from "@/lib/supabase/server";
 import {
   getSafeInviteUrl,
@@ -29,7 +30,7 @@ const getCommunity = cache(async (id: string): Promise<CommunityDetails | null> 
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("communities")
-      .select("id, name, platform, description, language, invite_url, category:categories!communities_category_id_fkey(name,slug)")
+      .select("id, name, platform, community_type, verification_status, description, language, invite_url, category:categories!communities_category_id_fkey(name,slug)")
       .eq("id", id)
       .eq("moderation_status", "approved")
       .eq("is_active", true)
@@ -106,6 +107,8 @@ export default async function CommunityPage({
                   <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-zinc-300">
                     {community.platform}
                   </span>
+                  <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-zinc-300">{community.communityType}</span>
+                  {community.verified && <span className="rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-1 text-xs text-emerald-200">Verified</span>}
                 </div>
                 <p className="mt-3 max-w-2xl leading-7 text-zinc-400">{community.description}</p>
               </div>
@@ -156,6 +159,7 @@ export default async function CommunityPage({
             <p className="mt-4 text-xs leading-6 text-zinc-500">
               Listing status: approved for public discovery.
             </p>
+            <ReportLinkForm communityId={community.id} />
           </aside>
         </div>
       </main>
