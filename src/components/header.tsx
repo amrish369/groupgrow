@@ -8,7 +8,7 @@ const navItems = [
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-20 border-b border-white/10 bg-black/75 backdrop-blur-xl">
+    <header className="site-header sticky top-0 z-20 border-b border-white/10">
       <div className="container flex h-[76px] items-center justify-between gap-4">
         <Link href="/" className="text-2xl font-black tracking-tight text-white" aria-label="GroupGrow home">
           Group<span className="gradient-text">Grow</span>
@@ -20,7 +20,7 @@ export function Header() {
             </Link>
           ))}
         </nav>
-        <Link className="btn-secondary text-sm" href="/submit">
+        <Link className="btn-primary text-sm !px-5 !py-2.5" href="/submit">
           + List free
         </Link>
       </div>

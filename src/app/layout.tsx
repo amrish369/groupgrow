@@ -50,7 +50,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#050505] text-[#f7f7f8] antialiased">
+      <body className="min-h-screen text-[#0A2540] antialiased">
         <GrowthTracker />
         {children}
       </body>
