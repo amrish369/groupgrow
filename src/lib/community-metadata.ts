@@ -127,7 +127,9 @@ export function getPreviewRequestUrl(
       username.toLowerCase() === "joinchat" ||
       !/^[A-Za-z0-9_]{1,64}$/.test(username)
     ) return null;
-    return `https://t.me/s/${username}`;
+    // The profile page itself serves the public Open Graph details and avoids
+    // the /s/ endpoint's slow redirect on channels without a preview feed.
+    return `https://t.me/${username}`;
   }
   return safeUrl;
 }
@@ -139,7 +141,9 @@ type TelegramPageResult = {
 };
 
 const MAX_PREVIEW_BYTES = 512 * 1024;
-const PREVIEW_TIMEOUT_MS = 3500;
+// Telegram can take several seconds to respond from serverless regions.
+// Keep the request bounded without aborting before a normal page can respond.
+const PREVIEW_TIMEOUT_MS = 10_000;
 
 function isSafeTelegramPreviewTarget(value: string): boolean {
   try {
@@ -221,8 +225,8 @@ export async function fetchPublicCommunityMetadata(
   const primaryTarget = getPreviewRequestUrl(platform, inviteUrl);
   if (!primaryTarget) return { platform, validation: "unknown", source: "unavailable" };
 
-  // Telegram's /s/ preview remains the preferred source. Try the public
-  // profile page only when that preview contains no usable public metadata.
+  // The public profile contains the metadata used by the submission form.
+  // Try Telegram's /s/ feed only if the profile has no usable metadata.
   const primary = await fetchTelegramPage(primaryTarget, fetcher);
   const primaryMetadata = primary.metadata;
   const primaryHasMetadata = Boolean(
@@ -231,8 +235,8 @@ export async function fetchPublicCommunityMetadata(
 
   let fallback: TelegramPageResult | undefined;
   if (!primaryHasMetadata) {
-    const publicPageTarget = `https://t.me/${new URL(primaryTarget).pathname.split("/").filter(Boolean).at(-1)}`;
-    fallback = await fetchTelegramPage(publicPageTarget, fetcher);
+    const username = new URL(primaryTarget).pathname.split("/").filter(Boolean).at(-1);
+    if (username) fallback = await fetchTelegramPage(`https://t.me/s/${username}`, fetcher);
   }
 
   const metadata = primaryHasMetadata

@@ -19,7 +19,7 @@ describe("public community metadata helpers", () => {
 
   it("uses only fixed HTTPS platform hosts for preview requests", () => {
     expect(getPreviewRequestUrl("telegram", "https://t.me/public_channel"))
-      .toBe("https://t.me/s/public_channel");
+      .toBe("https://t.me/public_channel");
     expect(getPreviewRequestUrl("telegram", "https://t.me/+privateInvite")).toBeNull();
     expect(getPreviewRequestUrl("whatsapp", "https://chat.whatsapp.com/invite"))
       .toBe("https://chat.whatsapp.com/invite");
@@ -67,7 +67,59 @@ describe("public community metadata helpers", () => {
     expect(result.source).toBe("unavailable");
   });
 
-  it("falls back to the public Telegram profile when /s/ has no metadata", async () => {
+  it("fetches Telegram profile metadata first and does not infer an unpublished language", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(
+      '<html><head><meta property="og:title" content="Netfilx Films &amp; Tv Series"><meta property="og:description" content="💥 Send your film name...📽 We can find it...🤝"><meta property="og:image" content="https://cdn5.telesco.pe/file/channel.jpg"></head></html>',
+      { headers: { "content-type": "text/html" } },
+    ));
+
+    const result = await fetchPublicCommunityMetadata(
+      "telegram",
+      "https://t.me/Film2_TVSeries",
+      fetcher,
+    );
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0][0]).toBe("https://t.me/Film2_TVSeries");
+    expect(result).toMatchObject({
+      platform: "telegram",
+      name: "Netfilx Films & Tv Series",
+      description: "💥 Send your film name...📽 We can find it...🤝",
+      imageUrl: "https://cdn5.telesco.pe/file/channel.jpg",
+      source: "public_preview",
+      validation: "valid",
+    });
+    expect(result).not.toHaveProperty("language");
+  });
+
+  it("allows a slow public profile to respond beyond the previous 3.5-second timeout", async () => {
+    const fetcher = vi.fn((_url: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((resolve, reject) => {
+        const timer = setTimeout(() => resolve(new Response(
+          '<meta property="og:title" content="Slow Public Channel"><meta property="og:description" content="Public details returned after several seconds.">',
+          { headers: { "content-type": "text/html" } },
+        )), 4000);
+        init?.signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(init.signal?.reason);
+        }, { once: true });
+      }),
+    );
+
+    const result = await fetchPublicCommunityMetadata(
+      "telegram",
+      "https://t.me/slow_public_channel",
+      fetcher,
+    );
+
+    expect(result).toMatchObject({
+      name: "Slow Public Channel",
+      description: "Public details returned after several seconds.",
+      source: "public_preview",
+    });
+  });
+
+  it("falls back to Telegram's /s/ preview when the public profile has no metadata", async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(new Response("<html><body>No preview</body></html>", {
         headers: { "content-type": "text/html" },
@@ -84,8 +136,8 @@ describe("public community metadata helpers", () => {
     );
 
     expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(fetcher.mock.calls[0][0]).toBe("https://t.me/s/publicstudygroup");
-    expect(fetcher.mock.calls[1][0]).toBe("https://t.me/publicstudygroup");
+    expect(fetcher.mock.calls[0][0]).toBe("https://t.me/publicstudygroup");
+    expect(fetcher.mock.calls[1][0]).toBe("https://t.me/s/publicstudygroup");
     expect(fetcher.mock.calls[0][1]).toMatchObject({ redirect: "manual" });
     expect(result).toMatchObject({
       name: "Public Study Group",

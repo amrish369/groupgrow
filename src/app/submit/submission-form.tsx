@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { PublicCategory } from "@/lib/community-data";
 import { detectInvitePlatform } from "@/lib/community-metadata";
+import { populateMetadataFields } from "@/lib/metadata-form";
 import { trackGrowthEvent } from "@/components/growth-tracker";
 import { CommunityAvatar } from "@/components/community-avatar";
 
@@ -16,6 +17,7 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
   const [metadataStatus, setMetadataStatus] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [language, setLanguage] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [submissionStarted, setSubmissionStarted] = useState(false);
 
@@ -23,6 +25,9 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
     setInviteUrl(value);
     setPlatform(detectInvitePlatform(value));
     setDuplicate(false);
+    setName("");
+    setDescription("");
+    setLanguage("");
     setLogoUrl("");
     setMetadataStatus("");
   }
@@ -47,6 +52,7 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
         platform?: "telegram" | "whatsapp";
         name?: string;
         description?: string;
+        language?: string;
         imageUrl?: string;
         duplicate?: boolean;
         source?: string;
@@ -54,15 +60,22 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
       };
       if (!response.ok) throw new Error(result.error ?? "Could not check this invite link.");
       if (result.platform) setPlatform(result.platform);
-      if (result.name) setName(result.name);
-      if (result.description) setDescription(result.description);
-      if (result.imageUrl) setLogoUrl(result.imageUrl);
+      const fields = populateMetadataFields(
+        { name, description, language, logoUrl },
+        result,
+      );
+      setName(fields.name);
+      setDescription(fields.description);
+      setLanguage(fields.language);
+      setLogoUrl(fields.logoUrl);
       setDuplicate(Boolean(result.duplicate));
       setMetadataStatus(
         result.duplicate
           ? "This invite link is already listed or awaiting review."
           : result.source === "public_preview"
-            ? "Public preview details found. Review and edit them before submitting."
+            ? result.language
+              ? "Public preview details found. Review and edit them before submitting."
+              : "Public details found. The preview does not include a community language, so enter it manually."
             : "No public preview was available. You can enter the details yourself.",
       );
     } catch (error) {
@@ -103,6 +116,7 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
       setPlatform(null);
       setName("");
       setDescription("");
+      setLanguage("");
       setLogoUrl("");
       setDuplicate(false);
       setMetadataStatus("");
@@ -178,7 +192,8 @@ export function SubmissionForm({ categories }: { categories: PublicCategory[] })
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block text-sm font-semibold text-zinc-100">
           Language
-          <input className="input mt-2" name="language" required minLength={1} maxLength={40} placeholder="e.g. Hindi, English" />
+          {platform === "telegram" && <span className="mt-1 block text-xs font-normal text-zinc-500">Telegram does not publish community language in its public preview; enter it manually.</span>}
+          <input className="input mt-2" name="language" required minLength={1} maxLength={40} placeholder="e.g. Hindi, English" value={language} onChange={(event) => setLanguage(event.target.value)} />
         </label>
         <label className="block text-sm font-semibold text-zinc-100">
           Category
