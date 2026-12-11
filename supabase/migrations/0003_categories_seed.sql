@@ -1,4 +1,4 @@
--- Seed discovery categories used by the Explore filters (src/lib/categories.ts).
+-- Seed discovery categories used by the Explore filters.
 insert into public.categories (name, slug, sort_order) values
   ('Education','education',1),
   ('Technology','technology',2),

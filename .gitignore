@@ -4,3 +4,7 @@ out
 .env*
 !.env.example
 .wrangler
+/dist/
+.open-next/
+.dev.vars*
+!.dev.vars.example
