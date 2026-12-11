@@ -47,7 +47,7 @@ India-first Telegram and WhatsApp community discovery platform.
 - Explore supports platform, group/channel, category, language, verification, recent, and alphabetical filters.
 - Approved listing pages distinguish verified status from approval and accept rate-limited broken-link reports.
 - Dynamic sitemap lists approved live communities and populated categories; Open Graph/Twitter previews use a generated branded image.
-- GitHub Actions runs clean install, typecheck, lint, tests, production build, and a Cloudflare dry-run.
+- GitHub Actions runs clean install, typecheck, lint, tests, production build, and a Cloudflare dry-run on pull requests and feature branches. A verified push to `main` then deploys the Worker and checks the active deployment and production URL.
 
 ## Remaining product work
 
@@ -80,4 +80,6 @@ India-first Telegram and WhatsApp community discovery platform.
 2. Supply the three `NEXT_PUBLIC_*` values at build/runtime as appropriate.
 3. Add `SUPABASE_SERVICE_ROLE_KEY` as a Cloudflare Worker secret. Never commit credentials or put the service-role key in source control.
 4. Verify bindings and secrets, then test with `npm run preview`.
-5. `npm run deploy` is intentionally not part of CI and must not be run without deployment authorization.
+5. Configure the GitHub `production` environment with the `CLOUDFLARE_API_TOKEN` secret and the `CLOUDFLARE_ACCOUNT_ID`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` variables.
+6. Pull requests and feature branches only verify. After verification passes on `main`, the deploy job runs `npm run deploy` with `--keep-vars`, verifies the active Worker version, and smoke-tests `NEXT_PUBLIC_APP_URL`.
+7. Do not run `npm run deploy` manually without deployment authorization.
